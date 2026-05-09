@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DOMINO</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+background:#14532d;
+overflow:hidden;
+color:white;
+}
+
+/* MENU */
+
+.menu{
+position:absolute;
+inset:0;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+gap:20px;
+background:linear-gradient(135deg,#14532d,#052e16);
+overflow-y:auto;
+padding:30px;
+}
+
+h1{
+font-size:70px;
+text-shadow:0 0 20px black;
+}
+
+/* MANUAL */
+
+#manual{
+width:70%;
+max-width:900px;
+background:rgba(0,0,0,.35);
+padding:25px;
+border-radius:20px;
+font-size:20px;
+line-height:1.6;
+text-align:center;
+box-shadow:0 0 20px rgba(0,0,0,.4);
+}
+
+#manual h2{
+margin-bottom:15px;
+font-size:40px;
+}
+
+#manual p{
+margin-bottom:10px;
+}
+
+button{
+padding:16px 30px;
+border:none;
+border-radius:15px;
+font-size:24px;
+font-weight:bold;
+cursor:pointer;
+background:white;
+color:#14532d;
+transition:.3s;
+}
+
+button:hover{
+transform:scale(1.05);
+}
+
+/* JUEGO */
+
+#menuDificultad,
+#game,
+#manualPantalla{
+display:none;
+}
+
+#game{
+width:100vw;
+height:100vh;
+position:relative;
+}
+
+/* MESA */
+
+#mesa{
+position:absolute;
+left:50%;
+top:50%;
+transform:translate(-50%,-50%);
+width:82%;
+height:45%;
+background:#15803d;
+border:8px solid #052e16;
+border-radius:30px;
+display:flex;
+align-items:center;
+padding:20px;
+gap:8px;
+overflow-x:auto;
+box-shadow:inset 0 0 25px rgba(0,0,0,.5);
+}
+
+/* JUGADOR */
+
+#jugador{
+position:absolute;
+bottom:15px;
+left:50%;
+transform:translateX(-50%);
+display:flex;
+gap:10px;
+}
+
+/* DOMINO */
+
+.domino{
+width:65px;
+height:125px;
+background:white;
+border:3px solid black;
+border-radius:12px;
+color:black;
+display:flex;
+flex-direction:column;
+justify-content:space-between;
+align-items:center;
+padding:10px;
+font-size:28px;
+font-weight:bold;
+cursor:pointer;
+transition:.3s;
+animation:entrada .4s;
+box-shadow:0 5px 10px rgba(0,0,0,.5);
+}
+
+.domino:hover{
+transform:translateY(-8px);
+}
+
+.linea{
+width:100%;
+height:3px;
+background:black;
+}
+
+/* CPUs */
+
+.cpu{
+position:absolute;
+padding:12px 20px;
+background:rgba(0,0,0,.5);
+border-radius:15px;
+font-size:20px;
+}
+
+#cpu1{
+top:10px;
+left:50%;
+transform:translateX(-50%);
+}
+
+#cpu2{
+left:10px;
+top:50%;
+transform:translateY(-50%);
+}
+
+#cpu3{
+right:10px;
+top:50%;
+transform:translateY(-50%);
+}
+
+/* INFO */
+
+#info{
+position:absolute;
+right:10px;
+top:10px;
+background:rgba(0,0,0,.5);
+padding:15px;
+border-radius:15px;
+font-size:18px;
+}
+
+/* BOTON MENU */
+
+#volverMenu{
+position:absolute;
+left:10px;
+top:10px;
+padding:12px 20px;
+font-size:18px;
+}
+
+/* PANTALLA FINAL */
+
+#pantallaFinal{
+position:absolute;
+inset:0;
+background:rgba(0,0,0,.9);
+display:none;
+justify-content:center;
+align-items:center;
+flex-direction:column;
+gap:20px;
+z-index:100;
+}
+
+#pantallaFinal h2{
+font-size:70px;
+text-shadow:0 0 20px black;
+}
+
+#pantallaFinal p{
+font-size:28px;
+}
+
+/* ANIMACIONES */
+
+@keyframes entrada{
+from{
+opacity:0;
+transform:scale(.2) rotate(180deg);
+}
+to{
+opacity:1;
+transform:scale(1);
+}
+}
+
+@keyframes brillo{
+0%{box-shadow:0 0 10px gold;}
+50%{box-shadow:0 0 30px gold;}
+100%{box-shadow:0 0 10px gold;}
+}
+
+.doble6{
+animation:brillo 1s infinite;
+}
+
+</style>
+</head>
+<body>
+
+<!-- MUSICA -->
+
+<audio id="musica" loop>
+<source src="late-night-melancholy.mp3" type="audio/mp3">
+</audio>
+
+<audio id="sonidoFicha">
+<source src="ficha.mp3" type="audio/mp3">
+</audio>
+
+<audio id="musicaVictoria">
+<source src="victoria.mp3" type="audio/mp3">
+</audio>
+
+<audio id="musicaDerrota">
+<source src="derrota.mp3" type="audio/mp3">
+</audio>
+
+<!-- MENU -->
+
+<div id="menu" class="menu">
+
+<h1>DOMINO</h1>
+
+<button onclick="seleccionarModo()">
+Dominó Clásico
+</button>
+
+<button onclick="mostrarManual()">
+Manual de Instrucciones
+</button>
+
+</div>
+
+<!-- MANUAL -->
+
+<div id="manualPantalla" class="menu">
+
+<h1>📖 MANUAL</h1>
+
+<div id="manual">
+
+<h2>Cómo Jugar</h2>
+
+<p>
+El objetivo del juego es quedarse sin fichas antes que los demás jugadores.
+</p>
+
+<p>
+Cada jugador recibe 7 fichas al inicio de la partida.
+</p>
+
+<p>
+Debes colocar fichas que coincidan con alguno de los números que están en los extremos de la mesa.
+</p>
+
+<p>
+Por ejemplo:
+si en la mesa hay un 6 en un extremo,
+solo puedes colocar una ficha que tenga un 6.
+</p>
+
+<p>
+Si no tienes fichas compatibles,
+pierdes el turno automáticamente.
+</p>
+
+<p>
+Gana el primer jugador que se quede sin fichas.
+</p>
+
+<p>
+Las CPUs juegan estratégicamente dependiendo de la dificultad seleccionada.
+</p>
+
+</div>
+
+<button onclick="cerrarManual()">
+Volver
+</button>
+
+</div>
+
+<!-- DIFICULTAD -->
+
+<div id="menuDificultad" class="menu">
+
+<h1>DIFICULTAD</h1>
+
+<button onclick="iniciarJuego('facil')">
+Fácil
+</button>
+
+<button onclick="iniciarJuego('normal')">
+Normal
+</button>
+
+<button onclick="iniciarJuego('dificil')">
+Difícil
+</button>
+
+</div>
+
+<!-- JUEGO -->
+
+<div id="game">
+
+<div id="mesa"></div>
+
+<div id="jugador"></div>
+
+<div id="cpu1" class="cpu"></div>
+<div id="cpu2" class="cpu"></div>
+<div id="cpu3" class="cpu"></div>
+
+<div id="info"></div>
+
+<button id="volverMenu" onclick="volverMenuPrincipal()">
+Volver al Menú
+</button>
+
+<div id="pantallaFinal">
+
+<h2 id="tituloFinal"></h2>
+<p id="textoFinal"></p>
+
+<button onclick="location.reload()">
+Jugar Otra Vez
+</button>
+
+</div>
+
+</div>
+
+<script>
+
+let dificultad='facil';
+
+let mazo=[];
+let jugador=[];
+let cpu1=[];
+let cpu2=[];
+let cpu3=[];
+
+let mesa=[];
+let extremos=[];
+
+/* MUSICA */
+
+function iniciarMusica(){
+
+let musica=document.getElementById('musica');
+
+musica.volume=.4;
+
+musica.play().catch(()=>{});
+
+}
+
+/* MENU */
+
+function seleccionarModo(){
+
+iniciarMusica();
+
+document.getElementById('menu').style.display='none';
+
+document.getElementById('menuDificultad').style.display='flex';
+
+}
+
+function mostrarManual(){
+
+document.getElementById('menu').style.display='none';
+
+document.getElementById('manualPantalla').style.display='flex';
+
+}
+
+function cerrarManual(){
+
+document.getElementById('manualPantalla').style.display='none';
+
+document.getElementById('menu').style.display='flex';
+
+}
+
+/* JUEGO */
+
+function iniciarJuego(diff){
+
+dificultad=diff;
+
+document.getElementById('menuDificultad').style.display='none';
+
+document.getElementById('game').style.display='block';
+
+crearMazo();
+
+repartirFichas();
+
+mesa=[];
+extremos=[];
+
+actualizarJuego();
+
+}
+
+/* MEZCLAR */
+
+function mezclar(array){
+
+for(let i=array.length-1;i>0;i--){
+
+let j=Math.floor(Math.random()*(i+1));
+
+[array[i],array[j]]=[array[j],array[i]];
+
+}
+
+return array;
+
+}
+
+/* MAZO */
+
+function crearMazo(){
+
+mazo=[];
+
+for(let i=0;i<=6;i++){
+
+for(let j=i;j<=6;j++){
+
+mazo.push([i,j]);
+
+}
+
+}
+
+mazo=mezclar(mazo);
+
+}
+
+/* REPARTIR */
+
+function repartirFichas(){
+
+mazo=mezclar(mazo);
+
+jugador=mezclar(mazo.splice(0,7));
+cpu1=mezclar(mazo.splice(0,7));
+cpu2=mezclar(mazo.splice(0,7));
+cpu3=mezclar(mazo.splice(0,7));
+
+}
+
+/* ACTUALIZAR */
+
+function actualizarJuego(){
+
+renderJugador();
+renderMesa();
+actualizarInfo();
+
+}
+
+/* FICHA */
+
+function crearFicha(ficha){
+
+let div=document.createElement('div');
+
+div.className='domino';
+
+if(ficha[0]===6 && ficha[1]===6){
+
+div.classList.add('doble6');
+
+}
+
+div.innerHTML=`
+<div>${ficha[0]}</div>
+<div class="linea"></div>
+<div>${ficha[1]}</div>
+`;
+
+return div;
+
+}
+
+/* JUGADOR */
+
+function renderJugador(){
+
+let area=document.getElementById('jugador');
+
+area.innerHTML='';
+
+jugador.forEach((ficha,index)=>{
+
+let fichaHTML=crearFicha(ficha);
+
+fichaHTML.onclick=()=>jugarFicha(index);
+
+area.appendChild(fichaHTML);
+
+});
+
+}
+
+/* MESA */
+
+function renderMesa(){
+
+let mesaDiv=document.getElementById('mesa');
+
+mesaDiv.innerHTML='';
+
+mesa.forEach(ficha=>{
+
+let fichaHTML=crearFicha(ficha);
+
+mesaDiv.appendChild(fichaHTML);
+
+});
+
+}
+
+/* INFO */
+
+function actualizarInfo(){
+
+document.getElementById('cpu1').innerHTML=
+'Jugador 1: '+cpu1.length+' fichas';
+
+document.getElementById('cpu2').innerHTML=
+'Jugador 2: '+cpu2.length+' fichas';
+
+document.getElementById('cpu3').innerHTML=
+'Jugador 3: '+cpu3.length+' fichas';
+
+document.getElementById('info').innerHTML=
+'<b>Dificultad:</b> '+dificultad;
+
+}
+
+/* SONIDOS */
+
+function reproducirSonido(id){
+
+let audio=document.getElementById(id);
+
+audio.pause();
+
+audio.currentTime=0;
+
+audio.play().catch(()=>{});
+
+}
+
+/* PUEDE */
+
+function puedeJugar(ficha){
+
+if(mesa.length===0){
+
+return true;
+
+}
+
+return ficha.includes(extremos[0]) ||
+ficha.includes(extremos[1]);
+
+}
+
+/* COLOCAR */
+
+function colocarFicha(ficha){
+
+if(mesa.length===0){
+
+mesa.push(ficha);
+
+extremos=[ficha[0],ficha[1]];
+
+return;
+
+}
+
+let derecha=extremos[1];
+
+if(ficha[0]===derecha){
+
+mesa.push(ficha);
+
+extremos[1]=ficha[1];
+
+}
+
+else if(ficha[1]===derecha){
+
+mesa.push([ficha[1],ficha[0]]);
+
+extremos[1]=ficha[0];
+
+}
+
+}
+
+/* JUGAR */
+
+function jugarFicha(index){
+
+let ficha=jugador[index];
+
+if(!puedeJugar(ficha)){
+
+alert('No puedes jugar esa ficha');
+
+return;
+
+}
+
+colocarFicha(ficha);
+
+reproducirSonido('sonidoFicha');
+
+jugador.splice(index,1);
+
+actualizarJuego();
+
+if(jugador.length===0){
+
+mostrarPantallaFinal('victoria');
+
+return;
+
+}
+
+setTimeout(turnoCPU,700);
+
+}
+
+/* CPU */
+
+function turnoCPU(){
+
+let CPUs=[cpu1,cpu2,cpu3];
+
+CPUs.forEach(cpu=>{
+
+let posibles=cpu.filter(f=>puedeJugar(f));
+
+if(posibles.length>0){
+
+let ficha;
+
+if(dificultad==='facil'){
+
+ficha=posibles[Math.floor(Math.random()*posibles.length)];
+
+}
+
+else{
+
+ficha=posibles.sort((a,b)=>
+(b[0]+b[1])-(a[0]+a[1]))[0];
+
+}
+
+colocarFicha(ficha);
+
+reproducirSonido('sonidoFicha');
+
+cpu.splice(cpu.indexOf(ficha),1);
+
+}
+
+});
+
+actualizarJuego();
+
+if(cpu1.length===0 ||
+cpu2.length===0 ||
+cpu3.length===0){
+
+mostrarPantallaFinal('derrota');
+
+}
+
+}
+
+/* FINAL */
+
+function mostrarPantallaFinal(tipo){
+
+document.getElementById('pantallaFinal').style.display='flex';
+
+document.getElementById('musica').pause();
+
+if(tipo==='victoria'){
+
+document.getElementById('tituloFinal').innerHTML=
+'🎉 ¡GANASTE! 🎉';
+
+document.getElementById('textoFinal').innerHTML=
+'Has derrotado a todas las CPUs';
+
+reproducirSonido('musicaVictoria');
+
+}
+
+else{
+
+document.getElementById('tituloFinal').innerHTML=
+'💀 PERDISTE 💀';
+
+document.getElementById('textoFinal').innerHTML=
+'Las CPUs ganaron';
+
+reproducirSonido('musicaDerrota');
+
+}
+
+}
+
+/* MENU */
+
+function volverMenuPrincipal(){
+
+location.reload();
+
+}
+
+</script>
+
+</body>
+</html>
